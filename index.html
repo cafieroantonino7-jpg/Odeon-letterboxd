@@ -131,7 +131,7 @@
         return `
           <article class="card">
             <div class="top-row">
-              <span class="status">OUT NOW</span>
+              <span class="status">${escapeHtml(m.status || "OUT NOW")}</span>
               ${pills}
             </div>
             <h2 class="title">${escapeHtml(m.title || "")}</h2>
