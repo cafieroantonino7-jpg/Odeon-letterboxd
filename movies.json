@@ -2,13 +2,15 @@
   {
     "title": "Club Kid",
     "rating": "4.40 / 5",
-    "showing_info": "",
+    "release_date": "2027-01-08",
+    "showing_info": "Releases 8 Jan 2027",
     "letterboxd_url": "https://letterboxd.com/film/club-kid/",
     "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
   },
   {
     "title": "Dune: Part Three",
     "rating": "4.08 / 5",
+    "release_date": "2026-12-18",
     "showing_info": "OUT NOW",
     "letterboxd_url": "https://letterboxd.com/film/dune-part-three/",
     "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
@@ -16,27 +18,31 @@
   {
     "title": "Sense and Sensibility",
     "rating": "3.88 / 5",
+    "release_date": "2026-09-25",
     "showing_info": "OUT NOW",
     "letterboxd_url": "https://letterboxd.com/film/sense-and-sensibility/",
     "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
   },
   {
     "title": "Werwulf",
-    "rating": "3.79 / 5",
+    "rating": "",
+    "release_date": "2027-01-01",
     "showing_info": "OUT NOW",
     "letterboxd_url": "https://letterboxd.com/film/werwulf/",
     "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
   },
   {
     "title": "Avengers: Doomsday",
-    "rating": "2.76 / 5",
+    "rating": "",
+    "release_date": "2026-12-17",
     "showing_info": "OUT NOW",
     "letterboxd_url": "https://letterboxd.com/film/avengers-doomsday/",
     "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
   },
   {
     "title": "Jumanji: Open World",
-    "rating": "2.59 / 5",
+    "rating": "",
+    "release_date": "2026-12-23",
     "showing_info": "OUT NOW",
     "letterboxd_url": "https://letterboxd.com/film/jumanji-open-world/",
     "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
@@ -44,6 +50,7 @@
   {
     "title": "Forgotten Island",
     "rating": "3.83 / 5",
+    "release_date": "2026-10-16",
     "showing_info": "OUT NOW",
     "letterboxd_url": "https://letterboxd.com/film/forgotten-island-2026/",
     "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
