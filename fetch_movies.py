@@ -44,25 +44,41 @@ def load_existing() -> dict[str, dict]:
     }
 
 
-def fetch_letterboxd_rating(url: str) -> str:
+def fetch_letterboxd_rating(title: str, url: str) -> str:
     req = urllib.request.Request(url, headers=HEADERS)
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
+            status = getattr(resp, "status", resp.getcode())
+            final_url = resp.geturl()
             html = resp.read().decode("utf-8", errors="ignore")
-    except (urllib.error.URLError, TimeoutError, OSError):
+    except urllib.error.HTTPError as exc:
+        print(f"[DEBUG] {title}: HTTP {exc.code} ({url})")
+        return ""
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        print(f"[DEBUG] {title}: NETWORK ERROR {exc} ({url})")
         return ""
 
-    match = re.search(r'name="twitter:data2"\s+content="([0-9.]+)\s+out\s+of\s+5"', html)
-    if not match:
-        match = re.search(r'"ratingValue"\s*:\s*([0-9.]+)', html)
-    if not match:
-        return ""
+    twitter_match = re.search(
+        r'name="twitter:data2"\s+content="([0-9.]+)\s+out\s+of\s+5"', html
+    )
+    if twitter_match:
+        print(f"[DEBUG] {title}: HTTP {status} -> twitter:data2={twitter_match.group(1)!r} ({final_url})")
+        raw_score = twitter_match.group(1)
+    else:
+        jsonld_match = re.search(r'"ratingValue"\s*:\s*([0-9.]+)', html)
+        if jsonld_match:
+            print(f"[DEBUG] {title}: HTTP {status} -> ratingValue={jsonld_match.group(1)!r} ({final_url})")
+            raw_score = jsonld_match.group(1)
+        else:
+            has_title = "<title>" in html
+            print(f"[DEBUG] {title}: HTTP {status} -> NO RATING TAG (has_title={has_title}, final_url={final_url})")
+            return ""
 
     try:
-        score = float(match.group(1))
+        return f"{float(raw_score):.2f} / 5"
     except ValueError:
+        print(f"[DEBUG] {title}: PARSE ERROR for {raw_score!r}")
         return ""
-    return f"{score:.2f} / 5"
 
 
 def main() -> None:
@@ -73,7 +89,7 @@ def main() -> None:
         key = title.strip().lower()
         prev = existing.get(key, {})
         lb_url = prev.get("letterboxd_url") or slugify(title)
-        fetched_rating = fetch_letterboxd_rating(lb_url)
+        fetched_rating = fetch_letterboxd_rating(title, lb_url)
 
         results.append({
             "title": title,
