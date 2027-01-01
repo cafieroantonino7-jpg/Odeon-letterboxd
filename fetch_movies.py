@@ -108,15 +108,25 @@ def main() -> None:
     for title in TITLES:
         key = title.strip().lower()
         prev = existing.get(key, {})
-        lb_url = prev.get("letterboxd_url") or slugify(title)
-        fetched_rating = fetch_letterboxd_rating(title, lb_url)
-        prev_showing = prev.get("showing_info", "")
-        if prev_showing:
-            showing_info = prev_showing
-        elif title in odeon_matches:
-            showing_info = "Listed at Swiss Cottage"
+                lb_url = prev.get("letterboxd_url")
+        if not lb_url or "the-forgotten-island-2012" in lb_url:
+            slug = slugify(title)
+            candidates = [
+                f"https://letterboxd.com/film/{slug}-2026/",
+                f"https://letterboxd.com/film/{slug}-2027/",
+                f"https://letterboxd.com/film/{slug}/",
+            ]
+            lb_url = candidates[0]
+            for candidate in candidates:
+                test_rating = fetch_letterboxd_rating(title, candidate)
+                if test_rating:
+                    lb_url = candidate
+                    fetched_rating = test_rating
+                    break
+            else:
+                fetched_rating = ""
         else:
-            showing_info = ""
+            fetched_rating = fetch_letterboxd_rating(title, lb_url)
 
         results.append({
             "title": title,
