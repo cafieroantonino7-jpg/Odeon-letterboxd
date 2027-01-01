@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Odeon × Letterboxd — Swiss Cottage</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4">
+  <div class="max-w-xl mx-auto">
+    <header class="mb-5">
+      <p class="text-xs uppercase tracking-widest text-emerald-400 font-semibold">Swiss Cottage</p>
+      <h1 class="text-2xl font-bold">Odeon × Letterboxd</h1>
+      <p class="text-sm text-slate-400">Tap a film to open Letterboxd or jump to Odeon.</p>
+    </header>
+
+    <div class="flex gap-2 mb-4">
+      <button id="sortRating" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium">
+        Sort: Highest Rated
+      </button>
+    </div>
+
+    <main id="list" class="space-y-3"></main>
+  </div>
+
+  <script>
+    let movies = [];
+    let sortDesc = true;
+
+    function parseScore(ratingText) {
+      const m = String(ratingText || "").match(/([0-9.]+)/);
+      return m ? parseFloat(m[1]) : -1;
+    }
+
+    function badgeColor(score) {
+      if (score < 0) return "bg-slate-800 text-slate-400";
+      if (score >= 3.5) return "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+      if (score >= 3.0) return "bg-amber-500/20 text-amber-300 border border-amber-500/40";
+      return "bg-rose-500/20 text-rose-300 border border-rose-500/40";
+    }
+
+    function render() {
+      const sorted = [...movies].sort((a, b) => {
+        const sa = parseScore(a.rating);
+        const sb = parseScore(b.rating);
+        return sortDesc ? sb - sa : sa - sb;
+      });
+
+      const container = document.getElementById("list");
+      container.innerHTML = sorted.map(m => {
+        const score = parseScore(m.rating);
+        const label = score >= 0 ? `${score.toFixed(2)} / 5` : "No rating";
+        return `
+          <article class="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 class="font-semibold text-base">${m.title}</h2>
+              <div class="mt-2 flex gap-3 text-xs">
+                <a href="${m.letterboxd_url}" target="_blank" rel="noopener" class="text-sky-400 underline">Letterboxd</a>
+                <a href="${m.odeon_url}" target="_blank" rel="noopener" class="text-emerald-400 underline">Odeon</a>
+              </div>
+            </div>
+            <span class="px-3 py-1.5 rounded-xl text-sm font-bold whitespace-nowrap ${badgeColor(score)}">
+              ${label}
+            </span>
+          </article>
+        `;
+      }).join("");
+    }
+
+    fetch("./movies.json")
+      .then(r => r.json())
+      .then(data => {
+        movies = data;
+        render();
+      })
+      .catch(() => {
+        document.getElementById("list").innerHTML =
+          `<p class="text-rose-400 text-sm">Could not load movies.json. Run fetch_movies.py first.</p>`;
+      });
+
+    document.getElementById("sortRating").addEventListener("click", (e) => {
+      sortDesc = !sortDesc;
+      e.target.textContent = sortDesc ? "Sort: Highest Rated" : "Sort: Lowest Rated";
+      render();
+    });
+  </script>
+</body>
+</html>
