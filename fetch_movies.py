@@ -80,9 +80,29 @@ def fetch_letterboxd_rating(title: str, url: str) -> str:
         print(f"[DEBUG] {title}: PARSE ERROR for {raw_score!r}")
         return ""
 
+def check_odeon_listings(titles: list[str]) -> set[str]:
+    req = urllib.request.Request(ODEON_URL, headers=HEADERS)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            status = getattr(resp, "status", resp.getcode())
+            html = resp.read().decode("utf-8", errors="ignore")
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        print(f"[ODEON] check failed: {exc}")
+        return set()
+
+    text = re.sub(r"<[^>]+>", " ", html)
+    text = re.sub(r"\s+", " ", text).lower()
+
+    found = {t for t in titles if t.strip().lower() in text}
+    print(f"[ODEON] HTTP {status} -> matched {len(found)}/{len(titles)} titles")
+    for t in titles:
+        mark = "YES" if t in found else "NO"
+        print(f"[ODEON]   {mark}: {t}")
+    return found
 
 def main() -> None:
     existing = load_existing()
+    odeon_matches = check_odeon_listings(TITLES)
     results = []
 
     for title in TITLES:
@@ -90,11 +110,18 @@ def main() -> None:
         prev = existing.get(key, {})
         lb_url = prev.get("letterboxd_url") or slugify(title)
         fetched_rating = fetch_letterboxd_rating(title, lb_url)
+        prev_showing = prev.get("showing_info", "")
+        if prev_showing:
+            showing_info = prev_showing
+        elif title in odeon_matches:
+            showing_info = "Listed at Swiss Cottage"
+        else:
+            showing_info = ""
 
         results.append({
             "title": title,
             "rating": fetched_rating or prev.get("rating", ""),
-            "showing_info": prev.get("showing_info", ""),
+            "showing_info": showing_info,
             "letterboxd_url": lb_url,
             "odeon_url": prev.get("odeon_url") or ODEON_URL,
         })
