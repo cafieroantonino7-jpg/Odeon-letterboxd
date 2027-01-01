@@ -11,15 +11,26 @@
     <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
       <div>
         <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Odeon × Letterboxd</h1>
-        <p class="text-sm text-slate-400">Swiss Cottage listings &amp; Letterboxd ratings</p>
+        <p class="text-sm text-slate-400">Swiss Cottage, Acton &amp; Uxbridge listings &amp; Letterboxd ratings</p>
       </div>
-      <button
-        id="sortBtn"
-        type="button"
-        class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium border border-slate-700 transition"
-      >
-        Sort: Highest Rated
-      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <select
+          id="cinemaFilter"
+          class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium border border-slate-700 text-slate-100 outline-none"
+        >
+          <option value="ALL">All Cinemas</option>
+          <option value="Swiss Cottage">Swiss Cottage</option>
+          <option value="Acton">Acton</option>
+          <option value="Uxbridge">Uxbridge</option>
+        </select>
+        <button
+          id="sortBtn"
+          type="button"
+          class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium border border-slate-700 transition"
+        >
+          Sort: Highest Rated
+        </button>
+      </div>
     </header>
 
     <main id="moviesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></main>
@@ -28,6 +39,7 @@
   <script>
     let movies = [];
     let sortDesc = true;
+    let selectedCinema = "ALL";
 
     function parseRatingValue(ratingStr) {
       if (!ratingStr) return -1;
@@ -64,9 +76,25 @@
       return { text: `Releases ${formatted}`, isOutNow: false };
     }
 
+    function getMovieCinemas(movie) {
+      if (Array.isArray(movie.cinemas) && movie.cinemas.length > 0) {
+        return movie.cinemas;
+      }
+      if (typeof movie.odeon_url === "string") {
+        if (movie.odeon_url.includes("acton")) return ["Acton"];
+        if (movie.odeon_url.includes("uxbridge")) return ["Uxbridge"];
+      }
+      return ["Swiss Cottage"];
+    }
+
     function render() {
       const grid = document.getElementById("moviesGrid");
-      const sorted = [...movies].sort((a, b) => {
+      const filtered = movies.filter((m) => {
+        if (selectedCinema === "ALL") return true;
+        return getMovieCinemas(m).includes(selectedCinema);
+      });
+
+      const sorted = [...filtered].sort((a, b) => {
         const ra = parseRatingValue(a.rating);
         const rb = parseRatingValue(b.rating);
         return sortDesc ? rb - ra : ra - rb;
@@ -75,13 +103,14 @@
       grid.innerHTML = "";
 
       if (sorted.length === 0) {
-        grid.innerHTML = '<p class="text-slate-400 col-span-full">No movies found in movies.json.</p>';
+        grid.innerHTML = '<p class="text-slate-400 col-span-full">No movies found for this cinema.</p>';
         return;
       }
 
       for (const movie of sorted) {
         const badge = getShowingBadge(movie);
         const ratingText = movie.rating ? movie.rating : "No rating";
+        const cinemas = getMovieCinemas(movie);
 
         const card = document.createElement("article");
         card.className = "rounded-xl bg-slate-900 border border-slate-800 p-4 flex flex-col justify-between gap-4";
@@ -103,14 +132,25 @@
         headerRow.appendChild(titleEl);
         headerRow.appendChild(ratingEl);
 
-        const statusEl = document.createElement("p");
+        const badgeRow = document.createElement("div");
+        badgeRow.className = "flex flex-wrap items-center gap-1.5";
+
+        const statusEl = document.createElement("span");
         statusEl.className = badge.isOutNow
           ? "inline-flex w-fit px-2.5 py-0.5 rounded-md text-xs font-bold tracking-wide bg-amber-400/15 text-amber-300 border border-amber-400/30"
           : "inline-flex w-fit px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700";
         statusEl.textContent = badge.text;
+        badgeRow.appendChild(statusEl);
+
+        for (const cinema of cinemas) {
+          const pill = document.createElement("span");
+          pill.className = "px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30";
+          pill.textContent = cinema;
+          badgeRow.appendChild(pill);
+        }
 
         top.appendChild(headerRow);
-        top.appendChild(statusEl);
+        top.appendChild(badgeRow);
 
         const links = document.createElement("div");
         links.className = "flex items-center gap-3 text-sm pt-2 border-t border-slate-800";
@@ -140,6 +180,11 @@
         grid.appendChild(card);
       }
     }
+
+    document.getElementById("cinemaFilter").addEventListener("change", (e) => {
+      selectedCinema = e.target.value;
+      render();
+    });
 
     document.getElementById("sortBtn").addEventListener("click", () => {
       sortDesc = !sortDesc;

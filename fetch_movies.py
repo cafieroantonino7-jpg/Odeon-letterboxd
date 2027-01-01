@@ -5,9 +5,32 @@ import urllib.parse
 import urllib.request
 
 OUTPUT_FILE = "movies.json"
-ODEON_URL = "https://www.odeon.co.uk/cinemas/swiss-cottage/"
 
-TITLES = [
+CINEMAS = {
+    "Swiss Cottage": {
+        "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/",
+        "sources": [
+            "https://www.londonnet.co.uk/cinema/odeon-swiss-cottage/",
+            "https://www.movienco.co.uk/listings/odeon-swiss-cottage/",
+        ],
+    },
+    "Acton": {
+        "odeon_url": "https://www.odeon.co.uk/cinemas/acton/",
+        "sources": [
+            "https://www.londonnet.co.uk/cinema/odeon-acton/",
+            "https://www.movienco.co.uk/listings/odeon-acton/",
+        ],
+    },
+    "Uxbridge": {
+        "odeon_url": "https://www.odeon.co.uk/cinemas/uxbridge/",
+        "sources": [
+            "https://www.londonnet.co.uk/cinema/odeon-uxbridge/",
+            "https://www.movienco.co.uk/listings/odeon-uxbridge/",
+        ],
+    },
+}
+
+SEED_TITLES = [
     "Club Kid",
     "Dune: Part Three",
     "Sense and Sensibility",
@@ -16,6 +39,23 @@ TITLES = [
     "Jumanji: Open World",
     "Forgotten Island",
 ]
+
+NOISE_TITLES = {
+    "odeon luxe swiss cottage",
+    "odeon swiss cottage",
+    "odeon luxe acton",
+    "odeon acton",
+    "odeon luxe uxbridge",
+    "odeon uxbridge",
+    "cinema times",
+    "films",
+    "more",
+    "search",
+    "top 3 films",
+    "this week",
+    "today",
+    "tomorrow",
+}
 
 HEADERS = {
     "User-Agent": (
@@ -31,6 +71,13 @@ def slugify(title: str) -> str:
     slug = title.strip().lower()
     slug = re.sub(r"[^a-z0-9]+", "-", slug)
     return slug.strip("-")
+
+
+def clean_title(raw: str) -> str:
+    text = re.sub(r"<[^>]+>", " ", raw)
+    text = re.sub(r"\s+", " ", text).strip(" \t\r\n-*•|:")
+    text = re.sub(r"\b(New|U|PG|12A|15|18)\b$", "", text).strip()
+    return text
 
 
 def load_existing() -> dict[str, dict]:
@@ -102,89 +149,68 @@ def search_letterboxd_film_url(title: str) -> str:
             return "https://letterboxd.com" + match.group(1)
     return ""
 
-LISTING_SOURCES = [
-    "https://www.londonnet.co.uk/cinema/odeon-swiss-cottage/",
-    "https://www.movienco.co.uk/listings/odeon-swiss-cottage/",
-]
 
-NOISE_TITLES = {
-    "odeon luxe swiss cottage",
-    "odeon swiss cottage",
-    "cinema times",
-    "films",
-    "more",
-    "search",
-    "top 3 films",
-    "this week",
-    "today",
-    "tomorrow",
-}
+def discover_by_cinema(existing: dict[str, dict]) -> dict[str, set[str]]:
+    movie_cinemas: dict[str, set[str]] = {}
 
-
-def clean_title(raw: str) -> str:
-    text = re.sub(r"<[^>]+>", " ", raw)
-    text = re.sub(r"\s+", " ", text).strip(" \t\r\n-*•|:")
-    # Strip trailing age ratings or "New" tags if a listing includes them
-    text = re.sub(r"\b(New|U|PG|12A|15|18)\b$", "", text).strip()
-    return text
-
-
-def discover_titles(existing: dict[str, dict]) -> list[str]:
-    ordered: list[str] = []
-    seen: set[str] = set()
-
-    # 1. Keep everything already in movies.json so nothing disappears on a bad run
+    # 1. Preserve existing movies and their known cinemas
     for item in existing.values():
         title = (item.get("title") or "").strip()
-        key = title.lower()
-        if title and key not in seen:
-            seen.add(key)
-            ordered.append(title)
+        if title:
+            movie_cinemas[title] = set(item.get("cinemas", []))
 
-    # 2. Pull newly added Swiss Cottage films from fallback listings
-    for url in LISTING_SOURCES:
-        try:
-            _, html = fetch_html(url)
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            print(f"[DISCOVER] skip {url}: {exc}")
-            continue
-
-        candidates = re.findall(
-            r'(?:<li[^>]*class="[^"]*(?:film|movie)[^"]*"[^>]*>.*?</li>|<h[234][^>]*>.*?</h[234]>|<a[^>]*href="/films/[^"]+"[^>]*>.*?</a>)',
-            html,
-            flags=re.IGNORECASE | re.DOTALL,
-        )
-
-        added = 0
-        for raw in candidates:
-            title = clean_title(raw)
-            key = title.lower()
-            if (
-                not title
-                or len(title) > 70
-                or key in seen
-                or key in NOISE_TITLES
-                or re.fullmatch(r"(mon|tue|wed|thu|fri|sat|sun)\b.*", key)
-            ):
+    # 2. Discover films from all 3 cinema listing pages
+    for cinema_name, info in CINEMAS.items():
+        for url in info["sources"]:
+            try:
+                _, html = fetch_html(url)
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                print(f"[DISCOVER] skip {cinema_name} ({url}): {exc}")
                 continue
-            seen.add(key)
-            ordered.append(title)
-            added += 1
 
-        print(f"[DISCOVER] {url}: +{added} new titles")
+            candidates = re.findall(
+                r'(?:<li[^>]*class="[^"]*(?:film|movie)[^"]*"[^>]*>.*?</li>|<h[234][^>]*>.*?</h[234]>|<a[^>]*href="/films/[^"]+"[^>]*>.*?</a>)',
+                html,
+                flags=re.IGNORECASE | re.DOTALL,
+            )
 
-    # 3. Seed fallback only if both movies.json and live listings were empty
-    if not ordered:
-        ordered = list(TITLES)
+            added = 0
+            for raw in candidates:
+                title = clean_title(raw)
+                key = title.lower()
+                if (
+                    not title
+                    or len(title) > 70
+                    or key in NOISE_TITLES
+                    or re.fullmatch(r"(mon|tue|wed|thu|fri|sat|sun)\b.*", key)
+                ):
+                    continue
 
-    return ordered
+                existing_match = next(
+                    (t for t in movie_cinemas if t.lower() == key),
+                    title,
+                )
+                before = len(movie_cinemas.get(existing_match, set()))
+                movie_cinemas.setdefault(existing_match, set()).add(cinema_name)
+                if len(movie_cinemas[existing_match]) > before:
+                    added += 1
+
+            print(f"[DISCOVER] {cinema_name} ({url}): +{added} updates")
+
+    # 3. Fallback seed only if both movies.json and live listings were empty
+    if not movie_cinemas:
+        for title in SEED_TITLES:
+            movie_cinemas[title] = {"Swiss Cottage"}
+
+    return movie_cinemas
+
 
 def main() -> None:
     existing = load_existing()
-    titles = discover_titles(existing)
+    movie_cinemas = discover_by_cinema(existing)
     results = []
 
-    for title in titles:
+    for title, cinemas_set in movie_cinemas.items():
         key = title.strip().lower()
         prev = existing.get(key, {})
 
@@ -217,14 +243,22 @@ def main() -> None:
                 lb_url = final_url
                 fetched_rating = rating
 
+        sorted_cinemas = sorted(cinemas_set)
+        default_odeon_url = (
+            CINEMAS[sorted_cinemas[0]]["odeon_url"]
+            if sorted_cinemas
+            else CINEMAS["Swiss Cottage"]["odeon_url"]
+        )
+
         results.append(
             {
                 "title": title,
                 "rating": fetched_rating or prev.get("rating", ""),
                 "release_date": prev.get("release_date", ""),
                 "showing_info": prev.get("showing_info", ""),
+                "cinemas": sorted_cinemas,
                 "letterboxd_url": lb_url,
-                "odeon_url": prev.get("odeon_url") or ODEON_URL,
+                "odeon_url": prev.get("odeon_url") or default_odeon_url,
             }
         )
 

@@ -4,6 +4,11 @@
     "rating": "4.40 / 5",
     "release_date": "2027-01-08",
     "showing_info": "Releases 8 Jan 2027",
+    "cinemas": [
+      "Acton",
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
     "letterboxd_url": "https://letterboxd.com/film/club-kid/",
     "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
   },
@@ -12,6 +17,11 @@
     "rating": "4.08 / 5",
     "release_date": "2026-12-18",
     "showing_info": "OUT NOW",
+    "cinemas": [
+      "Acton",
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
     "letterboxd_url": "https://letterboxd.com/film/dune-part-three/",
     "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
   },
@@ -20,6 +30,11 @@
     "rating": "3.88 / 5",
     "release_date": "2026-09-25",
     "showing_info": "OUT NOW",
+    "cinemas": [
+      "Acton",
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
     "letterboxd_url": "https://letterboxd.com/film/sense-and-sensibility/",
     "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
   },
@@ -28,6 +43,11 @@
     "rating": "3.79 / 5",
     "release_date": "2027-01-01",
     "showing_info": "OUT NOW",
+    "cinemas": [
+      "Acton",
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
     "letterboxd_url": "https://letterboxd.com/film/werwulf/",
     "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
   },
@@ -36,6 +56,11 @@
     "rating": "2.76 / 5",
     "release_date": "2026-12-17",
     "showing_info": "OUT NOW",
+    "cinemas": [
+      "Acton",
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
     "letterboxd_url": "https://letterboxd.com/film/avengers-doomsday/",
     "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
   },
@@ -44,6 +69,11 @@
     "rating": "2.59 / 5",
     "release_date": "2026-12-23",
     "showing_info": "OUT NOW",
+    "cinemas": [
+      "Acton",
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
     "letterboxd_url": "https://letterboxd.com/film/jumanji-open-world/",
     "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
   },
@@ -52,7 +82,232 @@
     "rating": "3.83 / 5",
     "release_date": "2026-10-16",
     "showing_info": "OUT NOW",
+    "cinemas": [
+      "Acton",
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
     "letterboxd_url": "https://letterboxd.com/film/forgotten-island-2026/",
     "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
+  },
+  {
+    "title": "Movie&#039;n&#039;co",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/movie-039-n-039-co-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
+  },
+  {
+    "title": "Cinema",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/cinema-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
+  },
+  {
+    "title": "Shows",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/shows-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
+  },
+  {
+    "title": "Follow us",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/follow-us-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
+  },
+  {
+    "title": "What&#039;s on and cinema times",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/what-039-s-on-and-cinema-times-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
+  },
+  {
+    "title": "Today · 2 films",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/today-2-films-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
+  },
+  {
+    "title": "Tomorrow · 2 films",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/tomorrow-2-films-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
+  },
+  {
+    "title": "Sunday 3 January 2027 · 2 films",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/sunday-3-january-2027-2-films-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
+  },
+  {
+    "title": "Monday 4 January 2027 · 1 film",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/monday-4-january-2027-1-film-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
+  },
+  {
+    "title": "Tuesday 5 January 2027 · 5 films",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Swiss Cottage"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/tuesday-5-january-2027-5-films-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
+  },
+  {
+    "title": "Wednesday 6 January 2027 · 4 films",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Swiss Cottage"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/wednesday-6-january-2027-4-films-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
+  },
+  {
+    "title": "Thursday 7 January 2027 · 4 films",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Swiss Cottage"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/thursday-7-january-2027-4-films-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
+  },
+  {
+    "title": "Cinemas nearby",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/cinemas-nearby-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
+  },
+  {
+    "title": "Questions about Odeon Swiss Cottage",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Swiss Cottage"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/questions-about-odeon-swiss-cottage-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
+  },
+  {
+    "title": "Support Movie&#039;n&#039;co",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Swiss Cottage",
+      "Uxbridge"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/support-movie-039-n-039-co-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/swiss-cottage/"
+  },
+  {
+    "title": "Tuesday 5 January 2027 · 7 films",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Uxbridge"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/tuesday-5-january-2027-7-films-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/uxbridge/"
+  },
+  {
+    "title": "Wednesday 6 January 2027 · 8 films",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Uxbridge"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/wednesday-6-january-2027-8-films-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/uxbridge/"
+  },
+  {
+    "title": "Thursday 7 January 2027 · 7 films",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Uxbridge"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/thursday-7-january-2027-7-films-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/uxbridge/"
+  },
+  {
+    "title": "Questions about Odeon Uxbridge",
+    "rating": "",
+    "release_date": "",
+    "showing_info": "",
+    "cinemas": [
+      "Uxbridge"
+    ],
+    "letterboxd_url": "https://letterboxd.com/film/questions-about-odeon-uxbridge-2027/",
+    "odeon_url": "https://www.odeon.co.uk/cinemas/uxbridge/"
   }
 ]
