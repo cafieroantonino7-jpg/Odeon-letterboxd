@@ -40,11 +40,36 @@
     }
 
     function render() {
-      const sorted = [...movies].sort((a, b) => {
-        const sa = parseScore(a.rating);
-        const sb = parseScore(b.rating);
-        return sortDesc ? sb - sa : sa - sb;
-      });
+  const sorted = [...movies].sort((a, b) => {
+    const sa = parseScore(a.rating);
+    const sb = parseScore(b.rating);
+    return sortDesc ? sb - sa : sa - sb;
+  });
+  const container = document.getElementById("list");
+  container.innerHTML = sorted.map(m => {
+    const score = parseScore(m.rating);
+    const label = score >= 0 ? `${score.toFixed(2)} / 5` : "No rating";
+    const showingHtml = m.showing_info
+      ? `<p class="mt-0.5 text-xs text-slate-400 underline underline-offset-2">${m.showing_info}</p>`
+      : "";
+    return `
+      <article class="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="font-semibold text-base">${m.title}</h2>
+          ${showingHtml}
+          <div class="mt-2 flex gap-3 text-xs">
+            <a href="${m.letterboxd_url}" target="_blank" rel="noopener" class="text-sky-400 underline">Letterboxd</a>
+            <a href="${m.odeon_url}" target="_blank" rel="noopener" class="text-emerald-400 underline">Odeon</a>
+          </div>
+        </div>
+        <span class="px-3 py-1.5 rounded-xl text-sm font-bold whitespace-nowrap ${badgeColor(score)}">
+          ${label}
+        </span>
+      </article>
+    `;
+  }).join("");
+}
+
 
       const container = document.getElementById("list");
       container.innerHTML = sorted.map(m => {
