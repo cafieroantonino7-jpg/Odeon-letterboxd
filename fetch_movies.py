@@ -1,15 +1,18 @@
+from __future__ import annotations
+
 import html as html_lib
 import json
 import re
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-OUTPUT_FILE = "movies.json"
+OUTPUT_FILE = Path("movies.json")
 
-CINEMAS = {
+CINEMAS: dict[str, str] = {
     "Swiss Cottage": "https://www.odeon.co.uk/cinemas/swiss-cottage/",
     "Acton": "https://www.odeon.co.uk/cinemas/acton/",
     "Uxbridge": "https://www.odeon.co.uk/cinemas/uxbridge/",
@@ -44,25 +47,29 @@ NOISE_TITLES = {
 
 HEADERS = {
     "User-Agent": (
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
         "AppleWebKit/537.36 (KHTML, like Gecko) "
-        "Chrome/124.0.0.0 Safari/537.36"
+        "Chrome/131.0.0.0 Safari/537.36"
     ),
     "Accept-Language": "en-GB,en;q=0.9",
 }
 
 
 def slugify(title: str) -> str:
-    slug = title.strip().lower()
-    slug = re.sub(r"[^a-z0-9]+", "-", slug)
+    slug = re.sub(r"[^a-z0-9]+", "-", title.strip().lower())
     return slug.strip("-")
 
 
 def clean_title(raw: str) -> str:
-    text = re.sub(r"<[^>]+>", " ", raw)
+    text = re.sub(r"<[^>]+>", " ", raw or "")
     text = html_lib.unescape(text)
     text = re.sub(r"\s+", " ", text).strip(" \t\r\n-*•|:")
-    text = re.sub(r"\b(New|U|PG|12A|15|18|IMAX|iSense|Dolby|3D|2D)\b$", "", text, flags=re.IGNORECASE).strip()
+    text = re.sub(
+        r"\b(New|U|PG|12A|15|18|IMAX|iSense|Dolby|3D|2D)\b$",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    ).strip()
     return text
 
 
@@ -72,42 +79,50 @@ def is_noise_title(title: str) -> bool:
         return True
     if "·" in key and "film" in key:
         return True
-    if re.match(r"^(questions about|support |today\b|tomorrow\b|(mon|tue|wed|thu|fri|sat|sun)\w*\s+\d)", key):
+    if re.match(
+        r"^(questions about|support |today\b|tomorrow\b|(mon|tue|wed|thu|fri|sat|sun)\w*\s+\d)",
+        key,
+    ):
         return True
     return False
 
 
 def load_existing() -> dict[str, dict]:
+    if not OUTPUT_FILE.exists():
+        return {}
     try:
-        with open(OUTPUT_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError):
+        data = json.loads(OUTPUT_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
         return {}
 
-    if isinstance(data, list):
-        cleaned: dict[str, dict] = {}
-        for item in data:
-            if not isinstance(item, dict):
-                continue
-            title = clean_title(item.get("title", ""))
-            if not title or is_noise_title(title):
-                continue
-            item = dict(item)
-            item["title"] = title
-            cleaned[title.lower()] = item
-        return cleaned
-    return {}
+    if not isinstance(data, list):
+        return {}
+
+    cleaned: dict[str, dict] = {}
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        title = clean_title(item.get("title", ""))
+        if not title or is_noise_title(title):
+            continue
+        entry = dict(item)
+        entry["title"] = title
+        entry["cinemas"] = sorted(
+            {c for c in (item.get("cinemas") or []) if c in CINEMAS}
+        )
+        cleaned[title.lower()] = entry
+    return cleaned
 
 
 def fetch_html(url: str) -> tuple[str, str]:
     req = urllib.request.Request(url, headers=HEADERS)
     with urllib.request.urlopen(req, timeout=15) as resp:
         final_url = resp.geturl()
-        html = resp.read().decode("utf-8", errors="ignore")
-    return final_url, html
+        body = resp.read().decode("utf-8", errors="ignore")
+    return final_url, body
 
 
-def parse_rating_from_html(html: str) -> str:
+def parse_rating_from_html(body: str) -> str:
     patterns = [
         r'<meta\s+name=["\']twitter:data2["\']\s+content=["\']([0-9.]+)\s+out\s+of\s+5["\']',
         r'<meta\s+content=["\']([0-9.]+)\s+out\s+of\s+5["\']\s+name=["\']twitter:data2["\']',
@@ -115,7 +130,7 @@ def parse_rating_from_html(html: str) -> str:
         r'data-rating=["\']([0-9]+(?:\.[0-9]+)?)["\']',
     ]
     for pattern in patterns:
-        match = re.search(pattern, html, flags=re.IGNORECASE)
+        match = re.search(pattern, body, flags=re.IGNORECASE)
         if match:
             return f"{match.group(1).strip()} / 5"
     return ""
@@ -123,30 +138,30 @@ def parse_rating_from_html(html: str) -> str:
 
 def fetch_letterboxd_rating(title: str, url: str) -> tuple[str, str]:
     try:
-        final_url, html = fetch_html(url)
+        final_url, body = fetch_html(url)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         print(f"[DEBUG] {title}: FETCH ERROR {exc} ({url})")
         return "", url
 
-    rating = parse_rating_from_html(html)
+    rating = parse_rating_from_html(body)
     if rating:
         print(f"[DEBUG] {title}: {rating} ({final_url})")
         return rating, final_url
 
-    print(f"[DEBUG] {title}: NO RATING TAG (final_url={final_url})")
+    print(f"[DEBUG] {title}: NO RATING TAG ({final_url})")
     return "", final_url
 
 
 def search_letterboxd_film_url(title: str) -> str:
-    for query_text in (f"{title} 2026", f"{title} 2027", title):
+    for query_text in (f"{title} 2027", f"{title} 2026", title):
         query = urllib.parse.quote(query_text)
         search_url = f"https://letterboxd.com/search/films/{query}/"
         try:
-            _, html = fetch_html(search_url)
+            _, body = fetch_html(search_url)
         except (urllib.error.URLError, TimeoutError, OSError):
             continue
 
-        match = re.search(r'data-target-link="(/film/[^"]+)"', html)
+        match = re.search(r'data-target-link="(/film/[^"]+)"', body)
         if match:
             return "https://letterboxd.com" + match.group(1)
     return ""
@@ -165,13 +180,11 @@ def discover_by_cinema_playwright() -> dict[str, set[str]]:
         page = context.new_page()
 
         for cinema_name, url in CINEMAS.items():
-            print(f"[DISCOVER] Opening {cinema_name}: {url}")
+            print(f"[DISCOVER] {cinema_name}: {url}")
             try:
                 page.goto(url, wait_until="domcontentloaded", timeout=30000)
-                # Give JS showtimes/film cards time to hydrate
                 page.wait_for_timeout(4000)
 
-                # Dismiss cookie banner if present
                 for label in ("Accept All", "Accept all", "Reject All"):
                     btn = page.get_by_role("button", name=label)
                     if btn.count() > 0:
@@ -182,7 +195,6 @@ def discover_by_cinema_playwright() -> dict[str, set[str]]:
                         except Exception:
                             pass
 
-                # Grab candidate film titles from /films/ links and film card headings
                 raw_titles = page.evaluate(
                     """() => {
                         const found = new Set();
@@ -209,20 +221,18 @@ def discover_by_cinema_playwright() -> dict[str, set[str]]:
                     title = clean_title(raw)
                     if is_noise_title(title):
                         continue
-                    key = title.lower()
-                    existing_match = next(
-                        (t for t in movie_cinemas if t.lower() == key),
+                    existing_key = next(
+                        (t for t in movie_cinemas if t.lower() == title.lower()),
                         title,
                     )
-                    before = len(movie_cinemas.get(existing_match, set()))
-                    movie_cinemas.setdefault(existing_match, set()).add(cinema_name)
-                    if len(movie_cinemas[existing_match]) > before:
+                    before = len(movie_cinemas.get(existing_key, set()))
+                    movie_cinemas.setdefault(existing_key, set()).add(cinema_name)
+                    if len(movie_cinemas[existing_key]) > before:
                         added += 1
 
-                print(f"[DISCOVER] {cinema_name}: found {added} titles")
-
+                print(f"[DISCOVER] {cinema_name}: +{added} titles (title={page.title()!r})")
             except Exception as exc:
-                print(f"[DISCOVER] ERROR for {cinema_name}: {exc}")
+                print(f"[DISCOVER] {cinema_name}: ERROR {exc}")
 
         browser.close()
 
@@ -231,36 +241,66 @@ def discover_by_cinema_playwright() -> dict[str, set[str]]:
 
 def main() -> None:
     existing = load_existing()
-    movie_cinemas = discover_by_cinema_playwright()
+    discovered = discover_by_cinema_playwright()
 
-    # Fallback: if Playwright returned nothing at all (e.g. Cloudflare challenge),
-    # keep existing movies.json entries instead of wiping the site.
-    if not movie_cinemas:
-        print("[WARN] Live discovery returned 0 titles; preserving existing movies.json")
-        for item in existing.values():
-            title = clean_title(item.get("title") or "")
-            if title and not is_noise_title(title):
-                movie_cinemas[title] = set(item.get("cinemas", []))
+    # Replace per-cinema sets ONLY for cinemas that returned at least 1 title;
+    # preserve existing cinema mappings for any cinema that was blocked/empty.
+    merged: dict[str, dict] = {k: dict(v) for k, v in existing.items()}
 
-    results = []
-    for title, cinemas_set in movie_cinemas.items():
-        if is_noise_title(title):
-            continue
+    discovered_cinemas_with_hits = set()
+    for title, cinemas_set in discovered.items():
+        if cinemas_set:
+            discovered_cinemas_with_hits.update(cinemas_set)
 
-        key = title.strip().lower()
-        prev = existing.get(key, {})
-        prev_url = prev.get("letterboxd_url", "")
+    if discovered_cinemas_with_hits:
+        for entry in merged.values():
+            entry["cinemas"] = [
+                c for c in entry.get("cinemas", [])
+                if c not in discovered_cinemas_with_hits
+            ]
+
+        for title, cinemas_set in discovered.items():
+            if is_noise_title(title):
+                continue
+            key = title.lower()
+            entry = merged.setdefault(
+                key,
+                {
+                    "title": title,
+                    "rating": "",
+                    "release_date": "",
+                    "showing_info": "",
+                    "cinemas": [],
+                    "letterboxd_url": "",
+                    "odeon_url": "",
+                },
+            )
+            entry["title"] = title
+            current = set(entry.get("cinemas") or [])
+            current.update(cinemas_set)
+            entry["cinemas"] = sorted(current)
+    else:
+        print("[WARN] Playwright found 0 titles; preserving existing movies.json.")
+
+    results: list[dict] = []
+    for key in sorted(merged.keys()):
+        prev = merged[key]
+        title = prev["title"]
+        cinemas = sorted({c for c in (prev.get("cinemas") or []) if c in CINEMAS})
         slug = slugify(title)
 
-        candidates = [prev_url] if prev_url else [
-            f"https://letterboxd.com/film/{slug}/",
-            f"https://letterboxd.com/film/{slug}-2026/",
-            f"https://letterboxd.com/film/{slug}-2027/",
-        ]
+        candidates = (
+            [prev["letterboxd_url"]]
+            if prev.get("letterboxd_url")
+            else [
+                f"https://letterboxd.com/film/{slug}/",
+                f"https://letterboxd.com/film/{slug}-2027/",
+                f"https://letterboxd.com/film/{slug}-2026/",
+            ]
+        )
 
         fetched_rating = ""
         lb_url = candidates[0]
-
         for candidate in candidates:
             rating, final_url = fetch_letterboxd_rating(title, candidate)
             lb_url = final_url
@@ -275,11 +315,8 @@ def main() -> None:
                 lb_url = final_url
                 fetched_rating = rating
 
-        sorted_cinemas = sorted(cinemas_set)
         default_odeon_url = (
-            CINEMAS[sorted_cinemas[0]]
-            if sorted_cinemas
-            else CINEMAS["Swiss Cottage"]
+            CINEMAS[cinemas[0]] if cinemas else CINEMAS["Swiss Cottage"]
         )
 
         results.append(
@@ -288,15 +325,16 @@ def main() -> None:
                 "rating": fetched_rating or prev.get("rating", ""),
                 "release_date": prev.get("release_date", ""),
                 "showing_info": prev.get("showing_info", ""),
-                "cinemas": sorted_cinemas,
+                "cinemas": cinemas,
                 "letterboxd_url": lb_url,
                 "odeon_url": prev.get("odeon_url") or default_odeon_url,
             }
         )
 
-    with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
-        json.dump(results, f, indent=2, ensure_ascii=False)
-        f.write("\n")
+    OUTPUT_FILE.write_text(
+        json.dumps(results, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
 
 
 if __name__ == "__main__":

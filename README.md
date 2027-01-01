@@ -1,12 +1,15 @@
-# Odeon × Letterboxd (Swiss Cottage)
+# ODEON × Letterboxd
 
-A small GitHub Pages app that pairs [ODEON Luxe Swiss Cottage](https://www.odeon.co.uk/cinemas/swiss-cottage/) films with Letterboxd ratings, sort controls, and release/showing dates.
+Unified film tracker for **ODEON Luxe Swiss Cottage**, **ODEON Luxe Acton**, and **ODEON Luxe Uxbridge**, paired with Letterboxd ratings and a cinema filter UI.
 
 ## Files
-- `index.html` — Static page that loads `movies.json` and renders rating badges and showing dates.
-- `movies.json` — Film list, ratings, `showing_info` dates, and Letterboxd/Odeon links.
-- `fetch_movies.py` — Fetches available Letterboxd ratings and merges them with existing `movies.json` entries so saved ratings and `showing_info` are preserved.
-- `.github/workflows/update.yml` — Scheduled daily GitHub Actions job (`07:00 UTC`) plus manual `workflow_dispatch`.
+- `.github/workflows/update.yml` — Scheduled (06:00 UTC) and manual Playwright scraper + GitHub Actions auto-commit.
+- `fetch_movies.py` — Scrapes official `odeon.co.uk/cinemas/...` pages via Playwright, preserves existing `movies.json` data if a cinema blocks requests, and enriches ratings from Letterboxd.
+- `index.html` — Static frontend with `ALL` / `Swiss Cottage` / `Acton` / `Uxbridge` dropdown filter, search, and location pills.
+- `movies.json` — Per-cinema film store consumed by `index.html`.
 
-## Updating Dates
-Edit `showing_info` in `movies.json` (for example, `"Friday 1st January"`), commit to `main`, and let GitHub Pages redeploy.
+## Local Run
+```bash
+pip install playwright
+playwright install chromium
+python3 fetch_movies.py

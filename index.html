@@ -3,209 +3,169 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Odeon × Letterboxd</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>ODEON × Letterboxd</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --card: #1d212b;
+      --text: #eef2f7;
+      --muted: #9aa4b2;
+      --accent: #00e054;
+      --badge: #2b3242;
+      --border: #2c3342;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    select, input {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.95rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .top-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .status {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(0, 224, 84, 0.16);
+      color: var(--accent);
+    }
+    .pill {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--badge);
+      color: var(--text);
+    }
+    .title { margin: 0; font-size: 1.08rem; }
+    .meta { color: var(--muted); font-size: 0.88rem; }
+    .links { margin-top: auto; display: flex; gap: 12px; font-size: 0.88rem; }
+    .links a { color: var(--accent); text-decoration: none; }
+    .links a:hover { text-decoration: underline; }
+    .empty { color: var(--muted); padding: 24px 0; }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen p-4 sm:p-8">
-  <div class="max-w-5xl mx-auto">
-    <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
-      <div>
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Odeon × Letterboxd</h1>
-        <p class="text-sm text-slate-400">Swiss Cottage, Acton &amp; Uxbridge listings &amp; Letterboxd ratings</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <select
-          id="cinemaFilter"
-          class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium border border-slate-700 text-slate-100 outline-none"
-        >
-          <option value="ALL">All Cinemas</option>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>ODEON × Letterboxd</h1>
+      <div class="controls">
+        <label for="cinemaFilter" class="meta">Cinema:</label>
+        <select id="cinemaFilter">
+          <option value="ALL">ALL</option>
           <option value="Swiss Cottage">Swiss Cottage</option>
           <option value="Acton">Acton</option>
           <option value="Uxbridge">Uxbridge</option>
         </select>
-        <button
-          id="sortBtn"
-          type="button"
-          class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium border border-slate-700 transition"
-        >
-          Sort: Highest Rated
-        </button>
+        <input id="searchInput" type="search" placeholder="Search title..." />
       </div>
     </header>
-
-    <main id="moviesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></main>
+    <main id="grid" class="grid"></main>
   </div>
 
   <script>
+    const grid = document.getElementById("grid");
+    const cinemaFilter = document.getElementById("cinemaFilter");
+    const searchInput = document.getElementById("searchInput");
     let movies = [];
-    let sortDesc = true;
-    let selectedCinema = "ALL";
-
-    function parseRatingValue(ratingStr) {
-      if (!ratingStr) return -1;
-      const match = String(ratingStr).match(/([0-9]+(?:\.[0-9]+)?)/);
-      return match ? parseFloat(match[1]) : -1;
-    }
-
-    function getShowingBadge(movie) {
-      if (!movie.release_date) {
-        return {
-          text: movie.showing_info || "Check cinema listings",
-          isOutNow: (movie.showing_info || "").toUpperCase() === "OUT NOW",
-        };
-      }
-
-      const today = new Date().toISOString().slice(0, 10);
-      if (movie.release_date <= today) {
-        return { text: "OUT NOW", isOutNow: true };
-      }
-
-      const releaseDate = new Date(`${movie.release_date}T00:00:00`);
-      if (Number.isNaN(releaseDate.getTime())) {
-        return {
-          text: movie.showing_info || "Check cinema listings",
-          isOutNow: (movie.showing_info || "").toUpperCase() === "OUT NOW",
-        };
-      }
-
-      const formatted = releaseDate.toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
-      return { text: `Releases ${formatted}`, isOutNow: false };
-    }
-
-    function getMovieCinemas(movie) {
-      if (Array.isArray(movie.cinemas) && movie.cinemas.length > 0) {
-        return movie.cinemas;
-      }
-      if (typeof movie.odeon_url === "string") {
-        if (movie.odeon_url.includes("acton")) return ["Acton"];
-        if (movie.odeon_url.includes("uxbridge")) return ["Uxbridge"];
-      }
-      return ["Swiss Cottage"];
-    }
 
     function render() {
-      const grid = document.getElementById("moviesGrid");
+      const selectedCinema = cinemaFilter.value;
+      const q = searchInput.value.trim().toLowerCase();
+
       const filtered = movies.filter((m) => {
-        if (selectedCinema === "ALL") return true;
-        return getMovieCinemas(m).includes(selectedCinema);
+        const cinemas = Array.isArray(m.cinemas) ? m.cinemas : [];
+        const matchCinema = selectedCinema === "ALL" || cinemas.includes(selectedCinema);
+        const matchQuery = !q || (m.title || "").toLowerCase().includes(q);
+        return matchCinema && matchQuery;
       });
 
-      const sorted = [...filtered].sort((a, b) => {
-        const ra = parseRatingValue(a.rating);
-        const rb = parseRatingValue(b.rating);
-        return sortDesc ? rb - ra : ra - rb;
-      });
-
-      grid.innerHTML = "";
-
-      if (sorted.length === 0) {
-        grid.innerHTML = '<p class="text-slate-400 col-span-full">No movies found for this cinema.</p>';
+      if (!filtered.length) {
+        grid.innerHTML = '<p class="empty">No matching films for this filter.</p>';
         return;
       }
 
-      for (const movie of sorted) {
-        const badge = getShowingBadge(movie);
-        const ratingText = movie.rating ? movie.rating : "No rating";
-        const cinemas = getMovieCinemas(movie);
+      grid.innerHTML = filtered.map((m) => {
+        const pills = (m.cinemas || [])
+          .map((c) => `<span class="pill">${escapeHtml(c)}</span>`)
+          .join("");
+        const rating = m.rating ? `Letterboxd: ${escapeHtml(m.rating)}` : "Rating pending";
+        const extra = [rating, m.release_date, m.showing_info].filter(Boolean).join(" · ");
 
-        const card = document.createElement("article");
-        card.className = "rounded-xl bg-slate-900 border border-slate-800 p-4 flex flex-col justify-between gap-4";
-
-        const top = document.createElement("div");
-        top.className = "space-y-2";
-
-        const headerRow = document.createElement("div");
-        headerRow.className = "flex items-start justify-between gap-2";
-
-        const titleEl = document.createElement("h2");
-        titleEl.className = "text-lg font-semibold leading-snug";
-        titleEl.textContent = movie.title || "Untitled";
-
-        const ratingEl = document.createElement("span");
-        ratingEl.className = "shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
-        ratingEl.textContent = ratingText;
-
-        headerRow.appendChild(titleEl);
-        headerRow.appendChild(ratingEl);
-
-        const badgeRow = document.createElement("div");
-        badgeRow.className = "flex flex-wrap items-center gap-1.5";
-
-        const statusEl = document.createElement("span");
-        statusEl.className = badge.isOutNow
-          ? "inline-flex w-fit px-2.5 py-0.5 rounded-md text-xs font-bold tracking-wide bg-amber-400/15 text-amber-300 border border-amber-400/30"
-          : "inline-flex w-fit px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700";
-        statusEl.textContent = badge.text;
-        badgeRow.appendChild(statusEl);
-
-        for (const cinema of cinemas) {
-          const pill = document.createElement("span");
-          pill.className = "px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30";
-          pill.textContent = cinema;
-          badgeRow.appendChild(pill);
-        }
-
-        top.appendChild(headerRow);
-        top.appendChild(badgeRow);
-
-        const links = document.createElement("div");
-        links.className = "flex items-center gap-3 text-sm pt-2 border-t border-slate-800";
-
-        if (movie.letterboxd_url) {
-          const lbLink = document.createElement("a");
-          lbLink.href = movie.letterboxd_url;
-          lbLink.target = "_blank";
-          lbLink.rel = "noopener noreferrer";
-          lbLink.className = "text-sky-400 hover:underline";
-          lbLink.textContent = "Letterboxd";
-          links.appendChild(lbLink);
-        }
-
-        if (movie.odeon_url) {
-          const odeonLink = document.createElement("a");
-          odeonLink.href = movie.odeon_url;
-          odeonLink.target = "_blank";
-          odeonLink.rel = "noopener noreferrer";
-          odeonLink.className = "text-slate-300 hover:underline";
-          odeonLink.textContent = "ODEON";
-          links.appendChild(odeonLink);
-        }
-
-        card.appendChild(top);
-        card.appendChild(links);
-        grid.appendChild(card);
-      }
+        return `
+          <article class="card">
+            <div class="top-row">
+              <span class="status">OUT NOW</span>
+              ${pills}
+            </div>
+            <h2 class="title">${escapeHtml(m.title || "")}</h2>
+            <div class="meta">${escapeHtml(extra)}</div>
+            <div class="links">
+              ${m.letterboxd_url ? `<a href="${escapeAttr(m.letterboxd_url)}" target="_blank" rel="noopener">Letterboxd</a>` : ""}
+              ${m.odeon_url ? `<a href="${escapeAttr(m.odeon_url)}" target="_blank" rel="noopener">ODEON</a>` : ""}
+            </div>
+          </article>
+        `;
+      }).join("");
     }
 
-    document.getElementById("cinemaFilter").addEventListener("change", (e) => {
-      selectedCinema = e.target.value;
-      render();
-    });
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+    function escapeAttr(s) {
+      return String(s).replace(/"/g, "&quot;");
+    }
 
-    document.getElementById("sortBtn").addEventListener("click", () => {
-      sortDesc = !sortDesc;
-      document.getElementById("sortBtn").textContent = sortDesc
-        ? "Sort: Highest Rated"
-        : "Sort: Lowest Rated";
-      render();
-    });
-
-    fetch("./movies.json?v=" + Date.now())
-      .then((r) => {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
-      })
+    fetch("movies.json", { cache: "no-store" })
+      .then((r) => r.json())
       .then((data) => {
         movies = Array.isArray(data) ? data : [];
         render();
       })
       .catch(() => {
-        render();
+        grid.innerHTML = '<p class="empty">Could not load movies.json.</p>';
       });
+
+    cinemaFilter.addEventListener("change", render);
+    searchInput.addEventListener("input", render);
   </script>
 </body>
 </html>
