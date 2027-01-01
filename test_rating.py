@@ -1,52 +1,45 @@
-import json
-import re
 import unittest
-from pathlib import Path
 
-MOVIES_PATH = Path("movies.json")
-
-REQUIRED_FIELDS = {
-    "title",
-    "rating",
-    "showing_info",
-    "letterboxd_url",
-    "odeon_url",
-}
+import fetch_movies
 
 
-class TestMoviesJson(unittest.TestCase):
-    def setUp(self) -> None:
-        self.assertTrue(MOVIES_PATH.exists(), "movies.json is missing")
-        raw = MOVIES_PATH.read_text(encoding="utf-8")
-        self.data = json.loads(raw)
-        self.assertIsInstance(self.data, list, "movies.json must be a JSON array")
-        self.assertGreater(len(self.data), 0, "movies.json must not be empty")
+class TestRatingAndTitleHelpers(unittest.TestCase):
+    def test_clean_title_strips_tags_entities_and_suffixes(self) -> None:
+        self.assertEqual(
+            fetch_movies.clean_title("  <span>Dune: Part Three</span> IMAX "),
+            "Dune: Part Three",
+        )
+        self.assertEqual(
+            fetch_movies.clean_title("Avengers &amp; Friends 12A"),
+            "Avengers & Friends",
+        )
+        self.assertEqual(
+            fetch_movies.clean_title("  -  The Odyssey  | "),
+            "The Odyssey",
+        )
 
-    def test_entries_have_expected_fields_and_types(self) -> None:
-        for i, item in enumerate(self.data):
-            with self.subTest(index=i, title=item.get("title") if isinstance(item, dict) else None):
-                self.assertIsInstance(item, dict, "Each entry must be an object")
-                missing = REQUIRED_FIELDS - set(item.keys())
-                self.assertFalse(missing, f"Missing fields: {sorted(missing)}")
+    def test_is_noise_title_filters_ui_and_keeps_films(self) -> None:
+        self.assertTrue(fetch_movies.is_noise_title("ODEON"))
+        self.assertTrue(fetch_movies.is_noise_title("Book Now"))
+        self.assertTrue(fetch_movies.is_noise_title("Today 18:30"))
+        self.assertTrue(fetch_movies.is_noise_title("A"))
+        self.assertFalse(fetch_movies.is_noise_title("Dune: Part Three"))
+        self.assertFalse(fetch_movies.is_noise_title("Sentimental Value"))
 
-                for field in REQUIRED_FIELDS:
-                    self.assertIsInstance(item[field], str, f"{field} must be a string")
+    def test_parse_rating_from_html_meta_and_jsonld(self) -> None:
+        meta_html = '<meta name="twitter:data2" content="4.25 out of 5" />'
+        self.assertEqual(fetch_movies.parse_rating_from_html(meta_html), "4.25 / 5")
 
-                self.assertTrue(item["title"].strip(), "title must not be blank")
-                self.assertTrue(item["letterboxd_url"].startswith("https://"), "Invalid letterboxd_url")
-                self.assertTrue(item["odeon_url"].startswith("https://"), "Invalid odeon_url")
+        reversed_meta_html = '<meta content="3.8 out of 5" name="twitter:data2">'
+        self.assertEqual(
+            fetch_movies.parse_rating_from_html(reversed_meta_html),
+            "3.8 / 5",
+        )
 
-    def test_rating_format_when_present(self) -> None:
-        for item in self.data:
-            rating = item["rating"].strip()
-            if not rating:
-                continue
-            with self.subTest(title=item["title"], rating=rating):
-                match = re.search(r"([0-9]+(?:\.[0-9]+)?)", rating)
-                self.assertIsNotNone(match, f"Could not parse numeric score from {rating!r}")
-                score = float(match.group(1))
-                self.assertGreaterEqual(score, 0.0)
-                self.assertLessEqual(score, 5.0)
+        jsonld_html = '<script type="application/ld+json">{"ratingValue": 4.1}</script>'
+        self.assertEqual(fetch_movies.parse_rating_from_html(jsonld_html), "4.1 / 5")
+
+        self.assertEqual(fetch_movies.parse_rating_from_html("<div>No score</div>"), "")
 
 
 if __name__ == "__main__":
