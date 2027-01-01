@@ -107,26 +107,43 @@ def main() -> None:
 
     for title in TITLES:
         key = title.strip().lower()
-        prev = existing.get(key, {})
-                lb_url = prev.get("letterboxd_url")
-        if not lb_url or "the-forgotten-island-2012" in lb_url:
+                prev_url = prev.get("letterboxd_url", "")
+        if prev_url and "the-forgotten-island-2012" not in prev_url:
+            lb_url = prev_url
+            fetched_rating = fetch_letterboxd_rating(title, lb_url)
+        else:
             slug = slugify(title)
             candidates = [
+                f"https://letterboxd.com/film/{slug}/",
                 f"https://letterboxd.com/film/{slug}-2026/",
                 f"https://letterboxd.com/film/{slug}-2027/",
-                f"https://letterboxd.com/film/{slug}/",
             ]
             lb_url = candidates[0]
+            fetched_rating = ""
             for candidate in candidates:
-                test_rating = fetch_letterboxd_rating(title, candidate)
-                if test_rating:
+                rating = fetch_letterboxd_rating(title, candidate)
+                if rating:
                     lb_url = candidate
-                    fetched_rating = test_rating
+                    fetched_rating = rating
                     break
-            else:
-                fetched_rating = ""
-        else:
-            fetched_rating = fetch_letterboxd_rating(title, lb_url)
+
+            if not fetched_rating:
+                query = urllib.parse.quote(f"{title} 2026")
+                search_url = f"https://letterboxd.com/search/films/{query}/"
+                try:
+                    req = urllib.request.Request(search_url, headers=HEADERS)
+                    with urllib.request.urlopen(req, timeout=15) as resp:
+                        search_html = resp.read().decode("utf-8", errors="ignore")
+                    match = re.search(r'data-target-link="(/film/[^"]+)"', search_html)
+                    if match:
+                        found_url = "https://letterboxd.com" + match.group(1)
+                        rating = fetch_letterboxd_rating(title, found_url)
+                        if rating:
+                            lb_url = found_url
+                            fetched_rating = rating
+                except Exception as exc:
+                    print(f"[DEBUG] {title}: SEARCH ERROR {exc}")
+
 
         results.append({
             "title": title,
