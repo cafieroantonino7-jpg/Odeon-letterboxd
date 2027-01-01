@@ -1,3 +1,4 @@
+import html as html_lib
 import json
 import re
 import urllib.error
@@ -55,6 +56,12 @@ NOISE_TITLES = {
     "this week",
     "today",
     "tomorrow",
+    "movie'n'co",
+    "cinema",
+    "shows",
+    "follow us",
+    "what's on and cinema times",
+    "cinemas nearby",
 }
 
 HEADERS = {
@@ -75,9 +82,26 @@ def slugify(title: str) -> str:
 
 def clean_title(raw: str) -> str:
     text = re.sub(r"<[^>]+>", " ", raw)
+    text = html_lib.unescape(text)
     text = re.sub(r"\s+", " ", text).strip(" \t\r\n-*•|:")
     text = re.sub(r"\b(New|U|PG|12A|15|18)\b$", "", text).strip()
     return text
+
+
+def is_noise_title(title: str) -> bool:
+    key = clean_title(title).lower()
+    if not key or len(key) > 70 or key in NOISE_TITLES:
+        return True
+    if "·" in key and "film" in key:
+        return True
+    if re.match(
+        r"^(questions about|support |today\b|tomorrow\b|(mon|tue|wed|thu|fri|sat|sun)\w*\s+\d)",
+        key,
+    ):
+        return True
+    if re.fullmatch(r"(mon|tue|wed|thu|fri|sat|sun)\b.*", key):
+        return True
+    return False
 
 
 def load_existing() -> dict[str, dict]:
@@ -88,11 +112,17 @@ def load_existing() -> dict[str, dict]:
         return {}
 
     if isinstance(data, list):
-        return {
-            item.get("title", "").strip().lower(): item
-            for item in data
-            if isinstance(item, dict) and item.get("title")
-        }
+        cleaned: dict[str, dict] = {}
+        for item in data:
+            if not isinstance(item, dict):
+                continue
+            title = clean_title(item.get("title", ""))
+            if not title or is_noise_title(title):
+                continue
+            item = dict(item)
+            item["title"] = title
+            cleaned[title.lower()] = item
+        return cleaned
     return {}
 
 
@@ -153,10 +183,10 @@ def search_letterboxd_film_url(title: str) -> str:
 def discover_by_cinema(existing: dict[str, dict]) -> dict[str, set[str]]:
     movie_cinemas: dict[str, set[str]] = {}
 
-    # 1. Preserve existing movies and their known cinemas
+    # 1. Preserve clean existing movies and their known cinemas
     for item in existing.values():
-        title = (item.get("title") or "").strip()
-        if title:
+        title = clean_title(item.get("title") or "")
+        if title and not is_noise_title(title):
             movie_cinemas[title] = set(item.get("cinemas", []))
 
     # 2. Discover films from all 3 cinema listing pages
@@ -178,12 +208,7 @@ def discover_by_cinema(existing: dict[str, dict]) -> dict[str, set[str]]:
             for raw in candidates:
                 title = clean_title(raw)
                 key = title.lower()
-                if (
-                    not title
-                    or len(title) > 70
-                    or key in NOISE_TITLES
-                    or re.fullmatch(r"(mon|tue|wed|thu|fri|sat|sun)\b.*", key)
-                ):
+                if is_noise_title(title):
                     continue
 
                 existing_match = next(
@@ -211,6 +236,9 @@ def main() -> None:
     results = []
 
     for title, cinemas_set in movie_cinemas.items():
+        if is_noise_title(title):
+            continue
+
         key = title.strip().lower()
         prev = existing.get(key, {})
 
