@@ -1,95 +1,165 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Odeon × Letterboxd</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen p-4">
-  <main class="max-w-xl mx-auto">
-    <p class="text-xs font-semibold tracking-widest text-emerald-400 uppercase">Swiss Cottage</p>
-    <h1 class="text-2xl font-bold mt-1">Odeon × Letterboxd</h1>
-    <p class="text-sm text-slate-400 mt-1">Tap a film to open Letterboxd or jump to Odeon.</p>
-    <button id="sortBtn" class="mt-4 px-3 py-1.5 rounded-lg bg-slate-800 text-sm">Sort: Highest Rated</button>
-    <div id="list" class="mt-4 space-y-3"></div>
-  </main>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 sm:p-8">
+  <div class="max-w-5xl mx-auto">
+    <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Odeon × Letterboxd</h1>
+        <p class="text-sm text-slate-400">Swiss Cottage listings &amp; Letterboxd ratings</p>
+      </div>
+      <button
+        id="sortBtn"
+        type="button"
+        class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium border border-slate-700 transition"
+      >
+        Sort: Highest Rated
+      </button>
+    </header>
+
+    <main id="moviesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></main>
+  </div>
 
   <script>
     let movies = [];
     let sortDesc = true;
 
-    function escapeHtml(value = "") {
-      return String(value)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function parseRatingValue(ratingStr) {
+      if (!ratingStr) return -1;
+      const match = String(ratingStr).match(/([0-9]+(?:\.[0-9]+)?)/);
+      return match ? parseFloat(match[1]) : -1;
     }
 
-    function parseScore(r) {
-      const m = String(r || "").match(/([0-9]+(?:\.[0-9]+)?)/);
-      return m ? parseFloat(m[1]) : -1;
-    }
+    function getShowingBadge(movie) {
+      if (!movie.release_date) {
+        return {
+          text: movie.showing_info || "Check cinema listings",
+          isOutNow: (movie.showing_info || "").toUpperCase() === "OUT NOW",
+        };
+      }
 
-    function badgeColor(score) {
-      if (score >= 4) return "bg-emerald-500/20 text-emerald-300";
-      if (score >= 3) return "bg-amber-500/20 text-amber-300";
-      if (score >= 0) return "bg-slate-700 text-slate-200";
-      return "bg-slate-800 text-slate-400";
+      const today = new Date().toISOString().slice(0, 10);
+      if (movie.release_date <= today) {
+        return { text: "OUT NOW", isOutNow: true };
+      }
+
+      const releaseDate = new Date(`${movie.release_date}T00:00:00`);
+      if (Number.isNaN(releaseDate.getTime())) {
+        return {
+          text: movie.showing_info || "Check cinema listings",
+          isOutNow: (movie.showing_info || "").toUpperCase() === "OUT NOW",
+        };
+      }
+
+      const formatted = releaseDate.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      });
+      return { text: `Releases ${formatted}`, isOutNow: false };
     }
 
     function render() {
+      const grid = document.getElementById("moviesGrid");
       const sorted = [...movies].sort((a, b) => {
-        const sa = parseScore(a.rating);
-        const sb = parseScore(b.rating);
-        return sortDesc ? sb - sa : sa - sb;
+        const ra = parseRatingValue(a.rating);
+        const rb = parseRatingValue(b.rating);
+        return sortDesc ? rb - ra : ra - rb;
       });
 
-      const container = document.getElementById("list");
-      container.innerHTML = sorted.map(m => {
-        const score = parseScore(m.rating);
-        const label = score >= 0 ? `${score.toFixed(2)} / 5` : "No rating";
-        const showingHtml = m.showing_info
-          ? `<p class="mt-0.5 text-xs text-slate-400">${escapeHtml(m.showing_info)}</p>`
-          : "";
+      grid.innerHTML = "";
 
-        return `
-          <article class="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex items-center justify-between gap-3">
-            <div>
-              <h2 class="font-semibold text-base">${escapeHtml(m.title || "Untitled")}</h2>
-              ${showingHtml}
-              <div class="mt-2 flex gap-3 text-xs">
-                <a href="${escapeHtml(m.letterboxd_url || "#")}" target="_blank" rel="noopener" class="text-sky-400 underline">Letterboxd</a>
-                <a href="${escapeHtml(m.odeon_url || "#")}" target="_blank" rel="noopener" class="text-emerald-400 underline">Odeon</a>
-              </div>
-            </div>
-            <span class="px-3 py-1.5 rounded-xl text-sm font-bold whitespace-nowrap ${badgeColor(score)}">
-              ${label}
-            </span>
-          </article>
-        `;
-      }).join("");
+      if (sorted.length === 0) {
+        grid.innerHTML = '<p class="text-slate-400 col-span-full">No movies found in movies.json.</p>';
+        return;
+      }
+
+      for (const movie of sorted) {
+        const badge = getShowingBadge(movie);
+        const ratingText = movie.rating ? movie.rating : "No rating";
+
+        const card = document.createElement("article");
+        card.className = "rounded-xl bg-slate-900 border border-slate-800 p-4 flex flex-col justify-between gap-4";
+
+        const top = document.createElement("div");
+        top.className = "space-y-2";
+
+        const headerRow = document.createElement("div");
+        headerRow.className = "flex items-start justify-between gap-2";
+
+        const titleEl = document.createElement("h2");
+        titleEl.className = "text-lg font-semibold leading-snug";
+        titleEl.textContent = movie.title || "Untitled";
+
+        const ratingEl = document.createElement("span");
+        ratingEl.className = "shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+        ratingEl.textContent = ratingText;
+
+        headerRow.appendChild(titleEl);
+        headerRow.appendChild(ratingEl);
+
+        const statusEl = document.createElement("p");
+        statusEl.className = badge.isOutNow
+          ? "inline-flex w-fit px-2.5 py-0.5 rounded-md text-xs font-bold tracking-wide bg-amber-400/15 text-amber-300 border border-amber-400/30"
+          : "inline-flex w-fit px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700";
+        statusEl.textContent = badge.text;
+
+        top.appendChild(headerRow);
+        top.appendChild(statusEl);
+
+        const links = document.createElement("div");
+        links.className = "flex items-center gap-3 text-sm pt-2 border-t border-slate-800";
+
+        if (movie.letterboxd_url) {
+          const lbLink = document.createElement("a");
+          lbLink.href = movie.letterboxd_url;
+          lbLink.target = "_blank";
+          lbLink.rel = "noopener noreferrer";
+          lbLink.className = "text-sky-400 hover:underline";
+          lbLink.textContent = "Letterboxd";
+          links.appendChild(lbLink);
+        }
+
+        if (movie.odeon_url) {
+          const odeonLink = document.createElement("a");
+          odeonLink.href = movie.odeon_url;
+          odeonLink.target = "_blank";
+          odeonLink.rel = "noopener noreferrer";
+          odeonLink.className = "text-slate-300 hover:underline";
+          odeonLink.textContent = "ODEON";
+          links.appendChild(odeonLink);
+        }
+
+        card.appendChild(top);
+        card.appendChild(links);
+        grid.appendChild(card);
+      }
     }
 
     document.getElementById("sortBtn").addEventListener("click", () => {
       sortDesc = !sortDesc;
-      document.getElementById("sortBtn").textContent = sortDesc ? "Sort: Highest Rated" : "Sort: Lowest Rated";
+      document.getElementById("sortBtn").textContent = sortDesc
+        ? "Sort: Highest Rated"
+        : "Sort: Lowest Rated";
       render();
     });
 
     fetch("./movies.json?v=" + Date.now())
-      .then(r => {
+      .then((r) => {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();
       })
-      .then(data => {
+      .then((data) => {
         movies = Array.isArray(data) ? data : [];
         render();
       })
       .catch(() => {
-        document.getElementById("list").innerHTML =
-          '<p class="text-sm text-rose-400">Could not load movies.json.</p>';
+        render();
       });
   </script>
 </body>
