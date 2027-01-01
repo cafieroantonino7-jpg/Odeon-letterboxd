@@ -61,11 +61,14 @@ def parse_rating_from_html(html: str) -> str:
     patterns = [
         r'<meta\s+name=["\']twitter:data2["\']\s+content=["\']([0-9.]+)\s+out\s+of\s+5["\']',
         r'<meta\s+content=["\']([0-9.]+)\s+out\s+of\s+5["\']\s+name=["\']twitter:data2["\']',
+        r'"ratingValue"\s*:\s*([0-9]+(?:\.[0-9]+)?)',
+        r'data-rating=["\']([0-9]+(?:\.[0-9]+)?)["\']',
     ]
     for pattern in patterns:
         match = re.search(pattern, html, flags=re.IGNORECASE)
         if match:
-            return f"{match.group(1)} / 5"
+            val = match.group(1).strip()
+            return f"{val} / 5"
     return ""
 
 
@@ -100,23 +103,8 @@ def search_letterboxd_film_url(title: str) -> str:
     return ""
 
 
-def check_odeon_listings(titles: list[str]) -> set[str]:
-    try:
-        status_url, html = fetch_html(ODEON_URL)
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        print(f"[ODEON] check failed: {exc}")
-        return set()
-
-    text = re.sub(r"<[^>]+>", " ", html)
-    text = re.sub(r"\s+", " ", text).lower()
-    found = {t for t in titles if t.strip().lower() in text}
-    print(f"[ODEON] matched {len(found)}/{len(titles)} titles ({status_url})")
-    return found
-
-
 def main() -> None:
     existing = load_existing()
-    odeon_matches = check_odeon_listings(TITLES)
     results = []
 
     for title in TITLES:
@@ -152,19 +140,12 @@ def main() -> None:
                 lb_url = final_url
                 fetched_rating = rating
 
-        prev_showing = prev.get("showing_info", "")
-        if prev_showing:
-            showing_info = prev_showing
-        elif title in odeon_matches:
-            showing_info = "Listed at Swiss Cottage"
-        else:
-            showing_info = ""
-
         results.append(
             {
                 "title": title,
                 "rating": fetched_rating or prev.get("rating", ""),
-                "showing_info": showing_info,
+                "release_date": prev.get("release_date", ""),
+                "showing_info": prev.get("showing_info", ""),
                 "letterboxd_url": lb_url,
                 "odeon_url": prev.get("odeon_url") or ODEON_URL,
             }
