@@ -2,7 +2,7 @@ name: Update Odeon Swiss Cottage Ratings
 
 on:
   schedule:
-    - cron: "0 7 * * *"
+    - cron: "0 7 * * *" # Runs daily at 07:00 UTC
   workflow_dispatch:
 
 permissions:
