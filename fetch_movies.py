@@ -49,6 +49,8 @@ def is_noise_title(title: str) -> bool:
         return True
     if low.startswith("odeon luxe ") or low.startswith("odeon "):
         return True
+    if re.match(r"^(today|tomorrow)\b", low):
+        return True
     return False
 
 
