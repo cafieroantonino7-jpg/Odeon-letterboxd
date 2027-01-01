@@ -51,8 +51,8 @@
         const score = parseScore(m.rating);
         const label = score >= 0 ? `${score.toFixed(2)} / 5` : "No rating";
         const showingHtml = m.showing_info
-  ? `<p class="mt-0.5 text-xs text-slate-400">${escapeHtml(m.showing_info)}</p>`
-  : "";
+          ? `<p class="mt-0.5 text-xs text-slate-400">${escapeHtml(m.showing_info)}</p>`
+          : "";
 
         return `
           <article class="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex items-center justify-between gap-3">
